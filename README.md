@@ -23,18 +23,19 @@ TUIC / VMess / VLESS 共用同一个 sing-box 内核，HY2 用独立的 hysteria
 
 ## 快速开始
 
-### 1. 下载脚本
+### 一条命令下载并运行
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/wck166/node-manager/main/node-manager.sh)
+```
+
+脚本会自动把自己存到 `/root/node-manager.sh` 并创建 `ht` 快捷方式，以后在终端输入 `ht` 就能调出菜单。
+
+也可以手动下载后运行，或把脚本文件直接拷贝到服务器的 `/root/` 目录：
 
 ```bash
 curl -fsSL -o /root/node-manager.sh https://raw.githubusercontent.com/wck166/node-manager/main/node-manager.sh
 chmod +x /root/node-manager.sh
-```
-
-也可以把脚本文件直接拷贝到服务器的 `/root/` 目录。
-
-### 2. 运行
-
-```bash
 bash /root/node-manager.sh
 ```
 

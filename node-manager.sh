@@ -617,6 +617,16 @@ delete_menu() {
 main() {
   need_root
   ensure_tools
+  # 一条命令下载运行（bash <(curl ...)）时 $0 是 /dev/fd，先把脚本存到 /root 再重新运行，
+  # 这样 ht 快捷方式和后续更新都有固定文件
+  case "$(readlink -f "$0" 2>/dev/null)" in
+    /dev/fd/*|/proc/self/fd/*)
+      if curl -fsSL -o /root/node-manager.sh https://raw.githubusercontent.com/wck166/node-manager/main/node-manager.sh; then
+        chmod +x /root/node-manager.sh
+        exec bash /root/node-manager.sh
+      fi
+      ;;
+  esac
   # 自动建 ht 快捷方式（新机器拷贝脚本后输 ht 就能调出）
   [ -e /usr/local/bin/ht ] || ln -s "$(readlink -f "$0")" /usr/local/bin/ht 2>/dev/null || true
   # 新机器首次运行（没设过域名、也没装任何节点）：先问域名，避免证书和链接指向默认域名
