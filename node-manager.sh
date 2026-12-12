@@ -491,6 +491,28 @@ delete_all() {
   echo "全部节点已删除，hysteria / sing-box 内核已保留，可随时重新安装。"
 }
 
+# 全部清除：节点、内核、配置、证书、脚本、ht 快捷方式全部删掉，回到没装过的状态
+purge_all() {
+  echo "警告：全部清除将删除所有节点、hysteria / sing-box 内核、全部配置和证书，"
+  echo "以及本脚本和 ht 快捷方式。删完机器上不留任何节点痕迹，此操作不可恢复。"
+  read -rp "确认全部清除？输入 yes 继续：" ans
+  [ "$ans" = "yes" ] || { echo "已取消"; return; }
+  delete_all
+  systemctl disable --now hysteria-server sing-box 2>/dev/null || true
+  apt-get purge -y -qq hysteria sing-box 2>/dev/null || true
+  rm -f /usr/bin/hysteria /usr/local/bin/hysteria /usr/bin/sing-box /usr/local/bin/sing-box
+  rm -rf "$HY2_DIR" "$SB_DIR"
+  rm -f /etc/systemd/system/hysteria-server.service /etc/systemd/system/sing-box.service
+  rm -rf /etc/systemd/system/hysteria-server.service.d /etc/systemd/system/sing-box.service.d
+  rm -f /etc/apt/sources.list.d/*hysteria* /etc/apt/sources.list.d/*hy2* \
+        /etc/apt/sources.list.d/*sing-box* /etc/apt/sources.list.d/*sagernet*
+  systemctl daemon-reload 2>/dev/null || true
+  rm -f /usr/local/bin/ht "$DOMAIN_FILE"
+  echo "全部清除完成：节点、内核、配置、证书、脚本均已删除。"
+  rm -f /root/node-manager.sh
+  exit 0
+}
+
 change_domain() {
   local new_domain f
   read -rp "请输入新域名（如 node.example.com）：" new_domain
@@ -599,7 +621,8 @@ delete_menu() {
     echo "2) TUIC"
     echo "3) VMess"
     echo "4) VLESS"
-    echo "5) 全部删除"
+    echo "5) 删除全部节点（保留内核）"
+    echo "6) 全部清除（连内核和脚本一起删）"
     echo "0) 返回"
     read -rp "请选择：" c
     case "$c" in
@@ -608,6 +631,7 @@ delete_menu() {
       3) delete_singbox_node vmess ;;
       4) delete_singbox_node vless ;;
       5) delete_all ;;
+      6) purge_all ;;
       0) return ;;
       *) echo "无效选择" ;;
     esac
