@@ -583,10 +583,12 @@ restart_services() {
 }
 
 renew_cert() {
-  gen_cert || return 1
+  # 先停服务再换证书：sing-box 会监视证书文件自动重载，替换到一半（新证书+旧私钥）会报 private key does not match
+  systemctl stop hysteria-server sing-box 2>/dev/null || true
+  gen_cert || { systemctl start hysteria-server sing-box 2>/dev/null || true; return 1; }
   sync_cert_to_singbox 2>/dev/null || true
-  systemctl restart hysteria-server 2>/dev/null || true
-  systemctl restart sing-box 2>/dev/null || true
+  systemctl start hysteria-server 2>/dev/null || true
+  systemctl start sing-box 2>/dev/null || true
   echo "证书已更新（有效期 10 年），服务已重启，链接不变。"
 }
 
