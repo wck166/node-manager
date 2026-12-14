@@ -104,7 +104,7 @@ bash /root/node-manager.sh
 
 ## 节点名
 
-节点名按机器 hostname 区分，方便多台机器时在客户端里分辨：
+节点名按机器 hostname 区分，方便多台机器时在客户端里分辨；名字里的国旗按本机公网 IP 所在国家自动确定（下面以日本为例）：
 
 - hostname 含 `ARM` 或 `arm`：`🌍🇯🇵 oracle_ARM_hy2` 等
 - hostname 含 `ubuntu`：`🇯🇵🌍 oracle ubuntu_hy2` 等
