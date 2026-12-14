@@ -507,7 +507,7 @@ purge_all() {
   echo "以及本脚本和 ht 快捷方式。删完机器上不留任何节点痕迹，此操作不可恢复。"
   read -rp "确认全部清除？输入 yes 继续：" ans
   [ "$ans" = "yes" ] || { echo "已取消"; return; }
-  delete_all
+  delete_all >/dev/null
   systemctl disable --now hysteria-server sing-box 2>/dev/null || true
   apt-get purge -y -qq hysteria sing-box 2>/dev/null || true
   rm -f /usr/bin/hysteria /usr/local/bin/hysteria /usr/bin/sing-box /usr/local/bin/sing-box
@@ -628,13 +628,12 @@ install_menu() {
 delete_menu() {
   while true; do
     echo ""
-    echo "--- 删除节点（只删服务、配置、证书，保留内核）---"
+    echo "--- 删除节点（单个节点只删服务、配置、证书）---"
     echo "1) HY2"
     echo "2) TUIC"
     echo "3) VMess"
     echo "4) VLESS"
     echo "5) 删除全部节点（保留内核）"
-    echo "6) 全部清除（连内核和脚本一起删）"
     echo "0) 返回"
     read -rp "请选择：" c
     case "$c" in
@@ -643,7 +642,6 @@ delete_menu() {
       3) delete_singbox_node vmess ;;
       4) delete_singbox_node vless ;;
       5) delete_all ;;
-      6) purge_all ;;
       0) return ;;
       *) echo "无效选择" ;;
     esac
@@ -663,8 +661,12 @@ main() {
       fi
       ;;
   esac
-  # 自动建 ht 快捷方式（新机器拷贝脚本后输 ht 就能调出）
-  [ -e /usr/local/bin/ht ] || ln -s "$(readlink -f "$0")" /usr/local/bin/ht 2>/dev/null || true
+  # 自动建 ht 快捷方式：固定指向 /root/node-manager.sh（指向临时路径会在文件移动后失效）
+  if [ "$(readlink -f "$0" 2>/dev/null)" != "/root/node-manager.sh" ] && [ ! -f /root/node-manager.sh ]; then
+    cp "$(readlink -f "$0")" /root/node-manager.sh 2>/dev/null || true
+  fi
+  [ -f /root/node-manager.sh ] && chmod +x /root/node-manager.sh
+  ln -sf /root/node-manager.sh /usr/local/bin/ht 2>/dev/null || true
   # 新机器首次运行（没设过域名、也没装任何节点）：先问域名，避免证书和链接指向默认域名
   if [ ! -f "$DOMAIN_FILE" ] && [ ! -f "$HY2_DIR/config.yaml" ] && [ -z "$(ls -A "$SB_FRAG_DIR" 2>/dev/null)" ]; then
     local nd
@@ -683,11 +685,12 @@ main() {
     echo "===== 节点管理：HY2 / TUIC / VMess / VLESS ====="
     echo "当前域名：$DOMAIN"
     echo "1) 安装节点"
-    echo "2) 删除节点（保留内核）"
+    echo "2) 删除节点"
     echo "3) 换域名"
     echo "4) 查看节点信息与链接"
     echo "5) 重启服务"
     echo "6) 更新证书"
+    echo "7) 全部清除（连内核和脚本一起删）"
     echo "0) 退出"
     read -rp "请选择：" c
     case "$c" in
@@ -697,6 +700,7 @@ main() {
       4) show_info ;;
       5) restart_services ;;
       6) renew_cert ;;
+      7) purge_all ;;
       0) echo "退出"; exit 0 ;;
       *) echo "无效选择" ;;
     esac
