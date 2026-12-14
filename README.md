@@ -106,6 +106,7 @@ bash /root/node-manager.sh
 
 节点名按机器 hostname 区分，方便多台机器时在客户端里分辨：
 
+- hostname 含 `ARM` 或 `arm`：`🌍🇯🇵 oracle_ARM_hy2` 等
 - hostname 含 `ubuntu`：`🇯🇵🌍 oracle ubuntu_hy2` 等
 - hostname 含 `debian`：`🌍🇯🇵 oracle_Debian_hy2` 等
 - 其他 hostname：`🇯🇵🌍🇯🇵 oracle-hy2` 等
