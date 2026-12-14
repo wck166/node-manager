@@ -11,33 +11,52 @@ SB_DIR="/etc/sing-box"
 SB_FRAG_DIR="/etc/sing-box/inbounds.d"
 DEFAULT_DOMAIN="node.example.com"
 
-# 节点名直接用明文输出（不做 URL 编码），按机器（hostname）区分名称
+# 节点名里的国旗按本机公网 IP 所在国家确定，不固定写死
+# 查询失败时用上次缓存的国家，再没有就默认 JP
+country_flag() {
+  local cc="" cache="/root/.node-manager-country"
+  cc=$(curl -s --max-time 3 https://api.country.is 2>/dev/null | sed -n 's/.*"country":"\([A-Z][A-Z]\)".*/\1/p')
+  [ -z "$cc" ] && cc=$(curl -s --max-time 3 https://ipapi.co/country/ 2>/dev/null | tr -dc 'A-Z' | cut -c1-2)
+  if [ ${#cc} -eq 2 ]; then echo "$cc" > "$cache" 2>/dev/null
+  elif [ -f "$cache" ]; then cc=$(cat "$cache")
+  else cc="JP"; fi
+  local ch cp
+  for ch in $(echo "$cc" | cut -c1) $(echo "$cc" | cut -c2); do
+    cp=$((0x1F1E6 + $(printf '%d' "'$ch") - 65))
+    local fmt
+    fmt=$(printf '\\x%02x\\x%02x\\x%02x\\x%02x' 240 $((128 + ((cp >> 12) & 63))) $((128 + ((cp >> 6) & 63))) $((128 + (cp & 63))))
+    printf "$fmt"
+  done
+}
+FLAG=$(country_flag)
+
+# 节点名直接用明文输出（不做 URL 编码），按机器（hostname）区分名称，国旗按 IP 国家
 case "$(hostname)" in
   *ARM*|*arm*)
-   # ARM 新机 hostname 是 oracle-ARM001，按 ARM 标注节点名，与 Ubuntu/Debian 两套区分，
-   # 避免重名导致 Karing 按名缓存冲突
-   HY2_NAME="🌍🇯🇵 oracle_ARM_hy2"
-   TUIC_NAME="🌍🇯🇵 oracle_ARM_tuic"
-   VMESS_NAME="🌍🇯🇵 oracle_ARM_Vmess"
-   VLESS_NAME="🌍🇯🇵 oracle_ARM_vless"
-     ;;
-       *ubuntu*|*Ubuntu*)
-    HY2_NAME="🇯🇵🌍 oracle ubuntu_hy2"
-    TUIC_NAME="🇯🇵🌍 oracle ubuntu_tuic"
-    VMESS_NAME="🇯🇵🌍 oracle ubuntu_Vmess"
-    VLESS_NAME="🇯🇵🌍 oracle ubuntu_vless"
+    # ARM 新机 hostname 是 oracle-ARM001，按 ARM 标注节点名，与 Ubuntu/Debian 两套区分，
+    # 避免重名导致 Karing 按名缓存冲突
+    HY2_NAME="🌍${FLAG} oracle_ARM_hy2"
+    TUIC_NAME="🌍${FLAG} oracle_ARM_tuic"
+    VMESS_NAME="🌍${FLAG} oracle_ARM_Vmess"
+    VLESS_NAME="🌍${FLAG} oracle_ARM_vless"
+    ;;
+  *ubuntu*|*Ubuntu*)
+    HY2_NAME="${FLAG}🌍 oracle ubuntu_hy2"
+    TUIC_NAME="${FLAG}🌍 oracle ubuntu_tuic"
+    VMESS_NAME="${FLAG}🌍 oracle ubuntu_Vmess"
+    VLESS_NAME="${FLAG}🌍 oracle ubuntu_vless"
     ;;
   *Debian*|*debian*)
-    HY2_NAME="🌍🇯🇵 oracle_Debian_hy2"
-    TUIC_NAME="🌍🇯🇵 oracle_Debian_tuic"
-    VMESS_NAME="🌍🇯🇵 oracle_Debian_Vmess"
-    VLESS_NAME="🌍🇯🇵 oracle_Debian_vless"
+    HY2_NAME="🌍${FLAG} oracle_Debian_hy2"
+    TUIC_NAME="🌍${FLAG} oracle_Debian_tuic"
+    VMESS_NAME="🌍${FLAG} oracle_Debian_Vmess"
+    VLESS_NAME="🌍${FLAG} oracle_Debian_vless"
     ;;
   *)
-    HY2_NAME="🇯🇵🌍🇯🇵 oracle-hy2"
-    TUIC_NAME="🇯🇵🌍🇯🇵 oracle-tuic"
-    VMESS_NAME="🇯🇵🌍🇯🇵 oracle-vmess"
-    VLESS_NAME="🇯🇵🌍🇯🇵 oracle-vless"
+    HY2_NAME="${FLAG}🌍${FLAG} oracle-hy2"
+    TUIC_NAME="${FLAG}🌍${FLAG} oracle-tuic"
+    VMESS_NAME="${FLAG}🌍${FLAG} oracle-vmess"
+    VLESS_NAME="${FLAG}🌍${FLAG} oracle-vless"
     ;;
 esac
 
