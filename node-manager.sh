@@ -107,20 +107,6 @@ rand_port() {
   return 1
 }
 
-# 随机取一段连续空闲端口（HY2 端口跳跃用）：整段逐个检测都没被占用才用
-rand_port_range() {
-  local count="$1" start i ok
-  for _ in $(seq 1 50); do
-    start=$(shuf -i 20000-$((60000 - count + 1)) -n 1)
-    ok=1
-    for i in $(seq 0 $((count - 1))); do
-      if port_in_use $((start + i)); then ok=0; break; fi
-    done
-    [ "$ok" = 1 ] && { echo "$start"; return 0; }
-  done
-  echo "随机端口段多次冲突，请稍后再试" >&2
-  return 1
-}
 
 # 放行防火墙端口（新机器 iptables 默认 REJECT 时节点装完也连不上）：只加本节点端口的规则，已全放行则跳过
 open_firewall_port() {
@@ -156,13 +142,12 @@ sync_cert_to_singbox() {
 }
 
 hy2_link() {
-  local start end pass
+  local port pass
   [ -f "$HY2_DIR/config.yaml" ] || return 1
-  start=$(grep -E '^listen:' "$HY2_DIR/config.yaml" | sed -E 's/.*:([0-9]+)-([0-9]+).*/\1/')
-  end=$(grep -E '^listen:' "$HY2_DIR/config.yaml" | sed -E 's/.*:([0-9]+)-([0-9]+).*/\2/')
+  port=$(grep -E '^listen:' "$HY2_DIR/config.yaml" | sed -E 's/.*:([0-9]+).*/\1/')
   pass=$(grep -E '^\s+password:' "$HY2_DIR/config.yaml" | awk '{print $2}' | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//")
-  [ -n "$start" ] && [ -n "$end" ] && [ -n "$pass" ] || return 1
-  echo "hysteria2://$pass@$DOMAIN:$start/?sni=$DOMAIN&insecure=1&mport=$start-$end#$HY2_NAME"
+  [ -n "$port" ] && [ -n "$pass" ] || return 1
+  echo "hysteria2://$pass@$DOMAIN:$port/?sni=$DOMAIN&insecure=1#$HY2_NAME"
 }
 
 tuic_link() {
@@ -246,24 +231,22 @@ install_hy2() {
     echo "正在安装 Hysteria2 内核..."
     bash <(curl -fsSL https://get.hy2.sh/) || { echo "Hysteria2 安装失败"; return 1; }
   fi
-  local start end pass
-  start=""; end=""; pass=""
+  local port pass
+  port=""; pass=""
   if [ -f "$HY2_DIR/config.yaml" ]; then
-    start=$(grep -E '^listen:' "$HY2_DIR/config.yaml" | sed -E 's/.*:([0-9]+)-([0-9]+).*/\1/')
-    end=$(grep -E '^listen:' "$HY2_DIR/config.yaml" | sed -E 's/.*:([0-9]+)-([0-9]+).*/\2/')
+    port=$(grep -E '^listen:' "$HY2_DIR/config.yaml" | sed -E 's/.*:([0-9]+).*/\1/')
     pass=$(grep -E '^\s+password:' "$HY2_DIR/config.yaml" | awk '{print $2}' | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//")
     echo "检测到已有 HY2 配置，保留原端口和密码。"
   fi
-  if [ -z "$start" ] || [ -z "$pass" ]; then
-    start=$(rand_port_range 3) || return 1
-    end=$((start + 2))
+  if [ -z "$port" ] || [ -z "$pass" ]; then
+    port=$(rand_port) || return 1
     # 密码用 URL 安全的 base64（+ / = 会破坏分享链接的解析）
     pass=$(openssl rand -base64 24 | tr '+/' '-_' | tr -d '=')
-    echo "跳跃端口：$start-$end（随机生成 3 个）"
+    echo "固定端口：$port（随机生成）"
   fi
   [ -f "$HY2_DIR/cert.pem" ] || gen_cert || return 1
   cat > "$HY2_DIR/config.yaml" <<EOF
-listen: :$start-$end
+listen: :$port
 auth:
   type: password
   password: $pass
@@ -279,7 +262,7 @@ EOF
   id hysteria >/dev/null 2>&1 && chown hysteria:hysteria "$HY2_DIR/cert.pem" "$HY2_DIR/key.pem"
   chmod 640 "$HY2_DIR/cert.pem" "$HY2_DIR/key.pem"
   # enable --now 对已运行的服务不会重启，必须用 restart 才能让新配置生效
-  open_firewall_port udp "$start:$end"
+  open_firewall_port udp "$port"
   systemctl enable hysteria-server
   systemctl restart hysteria-server
   sleep 1

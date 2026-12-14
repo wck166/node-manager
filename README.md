@@ -6,7 +6,7 @@
 
 | 协议 | 内核 | 传输 | 说明 |
 | --- | --- | --- | --- |
-| HY2（Hysteria2） | hysteria 官方程序 | UDP + 端口跳跃（3 个连续端口） | 抗丢包，速度快 |
+| HY2（Hysteria2） | hysteria 官方程序 | UDP 固定单端口 | 抗丢包，速度快 |
 | TUIC | sing-box | UDP（QUIC，ALPN h3） | 低延迟 |
 | VMess | sing-box | TCP 裸连（AEAD 加密） | 兼容性最好 |
 | VLESS-Reality | sing-box | TCP，xtls-rprx-vision，借 www.microsoft.com 伪装握手 | 抗封锁能力强 |
@@ -59,7 +59,7 @@ bash /root/node-manager.sh
 选 `5` 一次装齐四个。安装时脚本自动完成：
 
 - 装内核（hysteria / sing-box 官方安装方式）
-- **先检测端口冲突再建端口**：随机端口在 20000–60000 之间选，选之前查正在监听的 socket 和已有节点配置预留的端口，占用就换一个；HY2 的端口跳跃段（3 个连续端口）整段逐个检测，全空闲才用
+- **先检测端口冲突再建端口**：随机端口在 20000–60000 之间选，选之前查正在监听的 socket 和已有节点配置预留的端口，占用就换一个
 - 随机生成密码 / UUID / Reality 密钥对
 - 签发自签证书（ECDSA P-256 带 SAN，**有效期 10 年**）
 - 放行本机防火墙对应端口（iptables 已全放行的机器自动跳过）
@@ -89,7 +89,7 @@ bash /root/node-manager.sh
 
 脚本只处理**机器自身**的 iptables（自动放行节点端口）。**云厂商的安全列表 / 安全组**脚本管不了，必须自己在控制台放行：
 
-- HY2：UDP，跳跃段 3 个端口（如 35841-35843）
+- HY2：UDP，固定单端口
 - TUIC：UDP，单端口
 - VMess / VLESS：TCP，各单端口
 
@@ -119,7 +119,7 @@ bash /root/node-manager.sh
 先查防火墙：云安全列表和机器 iptables 都放行了没有。再查域名 A 记录是不是指向本机当前公网 IP（临时公网 IP 的机器重启后 IP 会变，域名要跟着改）。
 
 **Karing 里 HY2 报 invalid argument？**
-删掉该节点配置里的端口跳跃（server_ports / mport），只留主端口单端口即可，主端口本来就通。
+脚本已改为 HY2 固定单端口、不带端口跳跃；旧链接若带 mport，删掉 mport 只留主端口，或用新版脚本菜单 4 重新导出链接。
 
 **Karing 报 invalid public_key / 节点数据异常？**
 Karing 会按节点名缓存旧数据。导入过错误链接后，删节点并**换个节点名**重新导入。
