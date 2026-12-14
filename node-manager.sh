@@ -84,8 +84,8 @@ port_in_use() {
   ss -ulnp 2>/dev/null | grep -q ":$p " && return 0
   if [ -f "$HY2_DIR/config.yaml" ]; then
     local hs he
-    hs=$(grep -E '^listen:' "$HY2_DIR/config.yaml" | sed -E 's/.*:([0-9]+)-([0-9]+).*/\1/')
-    he=$(grep -E '^listen:' "$HY2_DIR/config.yaml" | sed -E 's/.*:([0-9]+)-([0-9]+).*/\2/')
+    hs=$(grep -E '^listen:' "$HY2_DIR/config.yaml" | grep -oE '[0-9]+' | head -1)
+    he=$(grep -E '^listen:' "$HY2_DIR/config.yaml" | grep -oE '[0-9]+' | tail -1)
     if [ -n "$hs" ] && [ "$p" -ge "$hs" ] && [ "$p" -le "$he" ]; then return 0; fi
   fi
   for f in "$SB_FRAG_DIR"/*.json; do
@@ -653,7 +653,7 @@ main() {
   ensure_tools
   # 一条命令下载运行（bash <(curl ...)）时 $0 是 /dev/fd，先把脚本存到 /root 再重新运行，
   # 这样 ht 快捷方式和后续更新都有固定文件
-  case "$(readlink -f "$0" 2>/dev/null)" in
+  case "$0" in
     /dev/fd/*|/proc/self/fd/*)
       if curl -fsSL -o /root/node-manager.sh https://raw.githubusercontent.com/wck166/node-manager/main/node-manager.sh; then
         chmod +x /root/node-manager.sh
