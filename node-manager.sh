@@ -13,7 +13,15 @@ DEFAULT_DOMAIN="node.example.com"
 
 # 节点名直接用明文输出（不做 URL 编码），按机器（hostname）区分名称
 case "$(hostname)" in
-  *ubuntu*|*Ubuntu*)
+  *ARM*|*arm*)
+   # ARM 新机 hostname 是 oracle-ARM001，按 ARM 标注节点名，与 Ubuntu/Debian 两套区分，
+   # 避免重名导致 Karing 按名缓存冲突
+   HY2_NAME="🌍🇯🇵 oracle_ARM_hy2"
+   TUIC_NAME="🌍🇯🇵 oracle_ARM_tuic"
+   VMESS_NAME="🌍🇯🇵 oracle_ARM_Vmess"
+   VLESS_NAME="🌍🇯🇵 oracle_ARM_vless"
+     ;;
+       *ubuntu*|*Ubuntu*)
     HY2_NAME="🇯🇵🌍 oracle ubuntu_hy2"
     TUIC_NAME="🇯🇵🌍 oracle ubuntu_tuic"
     VMESS_NAME="🇯🇵🌍 oracle ubuntu_Vmess"
