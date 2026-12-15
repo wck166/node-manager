@@ -1,7 +1,7 @@
 #!/bin/bash
 # 节点管理脚本：HY2 / TUIC / VMess / VLESS
-# 菜单：安装 / 删除（保留内核） / 换域名 / 查看信息 / 重启服务 / 更新证书 / 退出
-# 删除时只删服务、配置、证书，不删除 hysteria / sing-box 内核二进制。
+# 菜单：安装 / 删除节点 / 换域名 / 查看信息 / 重启服务 / 更新证书 / 全部清除 / 退出
+# 删除单个节点只删服务、配置、证书；全部清除连内核和脚本一起删，确认后只输出一行完成提示。
 # 用法：root 运行 bash /root/node-manager.sh 或 ./node-manager.sh，或直接输入 ht（已设快捷方式）
 set -u
 
@@ -507,16 +507,16 @@ purge_all() {
   echo "以及本脚本和 ht 快捷方式。删完机器上不留任何节点痕迹，此操作不可恢复。"
   read -rp "确认全部清除？输入 yes 继续：" ans
   [ "$ans" = "yes" ] || { echo "已取消"; return; }
-  delete_all >/dev/null
-  systemctl disable --now hysteria-server sing-box 2>/dev/null || true
-  apt-get purge -y -qq hysteria sing-box 2>/dev/null || true
+  delete_all >/dev/null 2>&1
+  systemctl disable --now hysteria-server sing-box >/dev/null 2>&1 || true
+  apt-get purge -y -qq hysteria sing-box >/dev/null 2>&1 || true
   rm -f /usr/bin/hysteria /usr/local/bin/hysteria /usr/bin/sing-box /usr/local/bin/sing-box
   rm -rf "$HY2_DIR" "$SB_DIR"
   rm -f /etc/systemd/system/hysteria-server.service /etc/systemd/system/sing-box.service
   rm -rf /etc/systemd/system/hysteria-server.service.d /etc/systemd/system/sing-box.service.d
   rm -f /etc/apt/sources.list.d/*hysteria* /etc/apt/sources.list.d/*hy2* \
         /etc/apt/sources.list.d/*sing-box* /etc/apt/sources.list.d/*sagernet*
-  systemctl daemon-reload 2>/dev/null || true
+  systemctl daemon-reload >/dev/null 2>&1 || true
   rm -f /usr/local/bin/ht "$DOMAIN_FILE"
   echo "全部清除完成：节点、内核、配置、证书、脚本均已删除。"
   rm -f /root/node-manager.sh
