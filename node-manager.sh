@@ -67,6 +67,29 @@ need_root() {
   if [ "$(id -u)" -ne 0 ]; then echo "请用 root 运行本脚本"; exit 1; fi
 }
 
+# 本机 DNS 自检修复：部分云镜像（如 Oracle Ubuntu Minimal）systemd-resolved 未启用，
+# 但 /etc/resolv.conf 指向它的 stub 127.0.0.53，sing-box 解析目标域名全部失败，
+# 表现为四节点装完服务都在运行、客户端却全不通。装节点前先修好，解析正常则静默跳过。
+ensure_dns() {
+  getent hosts www.microsoft.com >/dev/null 2>&1 && getent hosts www.google.com >/dev/null 2>&1 && return 0
+  if grep -q '127\.0\.0\.53' /etc/resolv.conf 2>/dev/null && command -v systemctl >/dev/null 2>&1; then
+    echo "本机 DNS 解析异常（systemd-resolved 未运行），正在启用..."
+    systemctl enable --now systemd-resolved >/dev/null 2>&1 || true
+    sleep 1
+    # 旧进程未注册 D-Bus 时 resolvectl 会超时，重启一次再测
+    if ! getent hosts www.microsoft.com >/dev/null 2>&1; then
+      systemctl restart systemd-resolved >/dev/null 2>&1 || true
+      sleep 1
+    fi
+  fi
+  if getent hosts www.microsoft.com >/dev/null 2>&1 && getent hosts www.google.com >/dev/null 2>&1; then
+    echo "DNS 解析已恢复"
+    return 0
+  fi
+  echo "警告：本机 DNS 解析仍异常，节点装完可能连不上，请先检查 /etc/resolv.conf 与 systemd-resolved 状态"
+  return 0
+}
+
 ensure_tools() {
   local missing=0
   for t in curl openssl jq ss; do command -v "$t" >/dev/null 2>&1 || missing=1; done
@@ -650,6 +673,7 @@ delete_menu() {
 
 main() {
   need_root
+  ensure_dns
   ensure_tools
   # 一条命令下载运行（bash <(curl ...)）时 $0 是 /dev/fd，先把脚本存到 /root 再重新运行，
   # 这样 ht 快捷方式和后续更新都有固定文件
